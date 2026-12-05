@@ -9,9 +9,12 @@ return b.employees.map(e => ({ json: {
 
 const extractLangflow = `const src = $('Fan out').item.json;
 const r = $json;
-let text = r?.outputs?.[0]?.outputs?.[0]?.results?.message?.text
-  ?? r?.outputs?.[0]?.outputs?.[0]?.outputs?.message?.message
-  ?? r?.outputs?.[0]?.outputs?.[0]?.messages?.[0]?.message;
+const o = r?.outputs?.[0]?.outputs?.[0];
+let text = o?.results?.message?.data?.text
+  ?? o?.results?.message?.text
+  ?? o?.outputs?.message?.message?.text
+  ?? o?.outputs?.message?.message
+  ?? o?.messages?.[0]?.message;
 let error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';
 if (!text && !error) error = 'Langflow returned no text';
 return [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];`;

@@ -65,7 +65,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const src = $('Fan out').item.json;\nconst r = $json;\nlet text = r?.outputs?.[0]?.outputs?.[0]?.results?.message?.text\n  ?? r?.outputs?.[0]?.outputs?.[0]?.outputs?.message?.message\n  ?? r?.outputs?.[0]?.outputs?.[0]?.messages?.[0]?.message;\nlet error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';\nif (!text && !error) error = 'Langflow returned no text';\nreturn [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];"
+        "jsCode": "const src = $('Fan out').item.json;\nconst r = $json;\nconst o = r?.outputs?.[0]?.outputs?.[0];\nlet text = o?.results?.message?.data?.text\n  ?? o?.results?.message?.text\n  ?? o?.outputs?.message?.message?.text\n  ?? o?.outputs?.message?.message\n  ?? o?.messages?.[0]?.message;\nlet error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';\nif (!text && !error) error = 'Langflow returned no text';\nreturn [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];"
       },
       "id": "n4",
       "name": "Extract answer",
