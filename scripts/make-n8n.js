@@ -17,14 +17,14 @@ let text = o?.results?.message?.data?.text
   ?? o?.messages?.[0]?.message;
 let error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';
 if (!text && !error) error = 'Langflow returned no text';
-return [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];`;
+return { json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } };`;
 
 const extractGroq = `const src = $('Fan out').item.json;
 const r = $json;
 let text = r?.choices?.[0]?.message?.content;
 let error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';
 if (!text && !error) error = 'Groq returned no text';
-return [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];`;
+return { json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } };`;
 
 function build(name, mode) {
   const llm = mode === "langflow"
@@ -53,7 +53,7 @@ function build(name, mode) {
         },
         id: "n3", name: llm.name, type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [480, 0],
         retryOnFail: true, maxTries: 3, waitBetweenTries: 5000, onError: "continueRegularOutput" },
-      { parameters: { jsCode: mode === "langflow" ? extractLangflow : extractGroq }, id: "n4", name: "Extract answer", type: "n8n-nodes-base.code", typeVersion: 2, position: [720, 0] },
+      { parameters: { mode: "runOnceForEachItem", jsCode: mode === "langflow" ? extractLangflow : extractGroq }, id: "n4", name: "Extract answer", type: "n8n-nodes-base.code", typeVersion: 2, position: [720, 0] },
       { parameters: {
           method: "POST", url: "={{ $json.callbackUrl }}", sendHeaders: true,
           headerParameters: { parameters: [{ name: "x-secret", value: "={{ $json.secret }}" }] },

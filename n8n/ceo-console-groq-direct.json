@@ -65,7 +65,8 @@
     },
     {
       "parameters": {
-        "jsCode": "const src = $('Fan out').item.json;\nconst r = $json;\nlet text = r?.choices?.[0]?.message?.content;\nlet error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';\nif (!text && !error) error = 'Groq returned no text';\nreturn [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];"
+        "mode": "runOnceForEachItem",
+        "jsCode": "const src = $('Fan out').item.json;\nconst r = $json;\nlet text = r?.choices?.[0]?.message?.content;\nlet error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';\nif (!text && !error) error = 'Groq returned no text';\nreturn { json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } };"
       },
       "id": "n4",
       "name": "Extract answer",
