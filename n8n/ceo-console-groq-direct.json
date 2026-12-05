@@ -39,7 +39,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ model: $json.model, messages: [{ role: \"user\", content: $json.prompt }], temperature: 0.6, max_tokens: 1800 }) }}",
+        "jsonBody": "={{ JSON.stringify({ model: $json.model, messages: [{ role: \"user\", content: $json.prompt }], temperature: 0.6, reasoning_effort: \"low\", max_completion_tokens: 4500 }) }}",
         "options": {
           "batching": {
             "batch": {

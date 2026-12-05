@@ -34,7 +34,7 @@ function build(name, mode) {
     : {
         name: "Groq employee",
         url: "https://api.groq.com/openai/v1/chat/completions",
-        body: '={{ JSON.stringify({ model: $json.model, messages: [{ role: "user", content: $json.prompt }], temperature: 0.6, max_tokens: 1800 }) }}',
+        body: '={{ JSON.stringify({ model: $json.model, messages: [{ role: "user", content: $json.prompt }], temperature: 0.6, reasoning_effort: "low", max_completion_tokens: 4500 }) }}',
         auth: "httpHeaderAuth"
       };
   return {

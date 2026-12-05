@@ -1,7 +1,7 @@
 // The AI employees. One source of truth: the server builds each prompt, n8n just forwards it.
 // Models are spread over two Groq models so free-tier limits are shared less.
-const BIG = "llama-3.3-70b-versatile";
-const SMALL = "llama-3.1-8b-instant";
+const BIG = "openai/gpt-oss-120b";
+const SMALL = "openai/gpt-oss-20b";
 
 const RULES = "Be concrete and specific to this product. Plain text only, no preamble. Do not invent statistics; if you estimate, say 'estimate'.";
 

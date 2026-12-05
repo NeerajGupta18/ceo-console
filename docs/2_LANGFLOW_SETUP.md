@@ -7,7 +7,7 @@ Important: n8n must be able to reach Langflow over the internet, so use Langflow
 1. Open Langflow and create a new flow named `Employee`.
 2. Add three components and connect them in a line:
    **Chat Input**  ->  **Groq** (from Models)  ->  **Chat Output**.
-   - In Groq: paste your Groq API key in its key field and choose a model, for example `llama-3.3-70b-versatile`.
+   - In Groq: paste your Groq API key in its key field and choose a model, for example `openai/gpt-oss-120b`.
    - Connect Chat Input's message into the Groq input, and Groq's message output into Chat Output.
 3. Open the **Playground**, type `Say hello in 5 words`, and check you get an answer.
 4. Click **API** (or the code button) on the flow. Note the **run URL**. It looks like `https://<host>/api/v1/run/<flow-id>`.
