@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgentCamp – Build & Deploy Your Own AI Agent</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f9fafb;
+        }
+        a { color: #0066ff; text-decoration: none; }
+        header {
+            background: linear-gradient(135deg, #0066ff, #00c6ff);
+            color: #fff;
+            padding: 80px 20px;
+            text-align: center;
+        }
+        header h1 {
+            margin: 0 0 20px;
+            font-size: 2.8rem;
+        }
+        header p {
+            margin: 0 0 30px;
+            font-size: 1.2rem;
+        }
+        .cta-button {
+            display: inline-block;
+            background: #fff;
+            color: #0066ff;
+            padding: 12px 28px;
+            border-radius: 6px;
+            font-weight: 600;
+            transition: background 0.2s, color 0.2s;
+        }
+        .cta-button:hover {
+            background: #e6f0ff;
+        }
+        .section {
+            max-width: 1100px;
+            margin: 60px auto;
+            padding: 0 20px;
+        }
+        .section h2 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 40px;
+            color: #0066ff;
+        }
+        .benefits, .steps, .pricing {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            justify-content: center;
+        }
+        .benefit, .step, .price-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            flex: 1 1 260px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .benefit h3, .step h3, .price-card h3 {
+            margin-top: 0;
+            color: #0066ff;
+        }
+        .signup {
+            background: #fff;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .signup input[type="email"] {
+            width: 80%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        .signup button {
+            background: #0066ff;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .signup button:hover {
+            background: #0052cc;
+        }
+        footer {
+            background: #222;
+            color: #ddd;
+            text-align: center;
+            padding: 30px 20px;
+            font-size: 0.9rem;
+        }
+        @media (max-width: 600px) {
+            header h1 { font-size: 2.2rem; }
+            .benefits, .steps, .pricing { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>AgentCamp – Build & Deploy Your Own AI Agent in 4 Weeks</h1>
+    <p>Hands‑on cohort for Indian software engineers & CS grads to become AI engineers.</p>
+    <a href="#signup" class="cta-button">Reserve Your Spot</a>
+</header>
+
+<section class="section" id="benefits">
+    <h2>Why Join AgentCamp?</h2>
+    <div class="benefits">
+        <div class="benefit">
+            <h3>Real‑World Projects</h3>
+            <p>Build a production‑ready AI water‑bottle assistant that reminds you to drink and logs daily intake.</p>
+        </div>
+        <div class="benefit">
+            <h3>Mentored by Industry Experts</h3>
+            <p>Weekly live sessions with senior AI engineers from top Indian tech firms.</p>
+        </div>
+        <div class="benefit">
+            <h3>Career‑Ready Skills</h3>
+            <p>Hands‑on experience with LangChain, Retrieval‑Augmented Generation, and cloud deployment.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="how-it-works">
+    <h2>How It Works – 3 Simple Steps</h2>
+    <div class="steps">
+        <div class="step">
+            <h3>1. Enroll & Onboard</h3>
+            <p>Complete the short intake form, get access to the private Slack community, and receive the curriculum.</p>
+        </div>
+        <div class="step">
+            <h3>2. Build & Iterate</h3>
+            <p>Weekly labs guide you through data collection, prompt engineering, and integration with real APIs.</p>
+        </div>
+        <div class="step">
+            <h3>3. Demo & Launch</h3>
+            <p>Present your water‑bottle AI agent live, receive feedback, and add the project to your portfolio.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="pricing">
+    <h2>Pricing (Estimate)</h2>
+    <div class="pricing">
+        <div class="price-card">
+            <h3>Early‑Bird</h3>
+            <p><strong>₹12,999</strong> (limited seats)</p>
+            <p>Full access to all sessions, mentorship, and project resources.</p>
+        </div>
+        <div class="price-card">
+            <h3>Standard</h3>
+            <p><strong>₹15,999</strong></p>
+            <p>Includes recordings, community support, and a certificate of completion.</p>
+        </div>
+        <div class="price-card">
+            <h3>Corporate</h3>
+            <p><strong>Contact us</strong></p>
+            <p>Group discounts for teams of 5 or more. Tailored curriculum available.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section" id="signup">
+    <h2>Stay Updated – Join the Waitlist</h2>
+    <div class="signup">
+        <form action="#" method="post">
+            <input type="email" name="email" placeholder="you@example.com" required>
+            <br>
+            <button type="submit">Notify Me</button>
+        </form>
+        <p style="margin-top:15px;font-size:0.9rem;color:#666;">We respect your privacy. No spam, unsubscribe anytime.</p>
+    </div>
+</section>
+
+<footer>
+    © 2026 AgentCamp. All rights reserved.<br>
+    <a href="mailto:info@agentcamp.in">info@agentcamp.in</a> | <a href="#">Privacy Policy</a>
+</footer>
+
+</body>
+</html>
