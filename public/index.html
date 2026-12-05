@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEO Console</title>
+<style>
+  :root { --bg:#0f1420; --card:#171e2e; --line:#26304a; --text:#e8ecf5; --mute:#8b97b3; --acc:#ff7a1a; --ok:#2ecc71; --bad:#ff5d5d; --work:#4aa8ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:1100px; margin:0 auto; padding:24px 20px 60px; }
+  h1 { margin:0; font-size:28px; letter-spacing:.3px; } h1 span { color:var(--acc); }
+  .tag { color:var(--mute); margin:4px 0 22px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:18px; }
+  .grid3 { display:grid; grid-template-columns:1fr 2fr 1fr; gap:12px; }
+  label { display:block; font-size:12px; color:var(--mute); margin-bottom:4px; text-transform:uppercase; letter-spacing:.6px; }
+  input, textarea { width:100%; padding:10px 12px; background:#0f1524; border:1px solid var(--line); border-radius:9px; color:var(--text); font:inherit; }
+  button { cursor:pointer; border:0; border-radius:9px; padding:10px 18px; font:600 14px inherit; background:var(--acc); color:#1b1006; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:14px; }
+  .stats { color:var(--mute); }
+  .stats b { color:var(--text); }
+  .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+  @media (max-width:900px){ .cards{grid-template-columns:repeat(2,1fr);} .grid3{grid-template-columns:1fr;} }
+  .emp { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; cursor:pointer; }
+  .emp.sel { border-color:var(--acc); }
+  .emp h3 { margin:0; font-size:14px; } .emp .role { color:var(--mute); font-size:12px; }
+  .chip { display:inline-block; margin-top:8px; padding:2px 9px; border-radius:99px; font-size:12px; font-weight:600; }
+  .waiting { background:#2a3350; color:var(--mute); } .working { background:#123a5e; color:var(--work); }
+  .done { background:#12462b; color:var(--ok); } .error { background:#522; color:var(--bad); }
+  .working::before { content:"● "; animation:blink 1s infinite; } @keyframes blink { 50% { opacity:.2; } }
+  .rv { font-size:12px; margin-left:6px; color:var(--mute); }
+  pre { white-space:pre-wrap; word-wrap:break-word; background:#0f1524; border:1px solid var(--line); border-radius:9px; padding:12px; margin:10px 0 0; max-height:380px; overflow:auto; font:13px/1.5 ui-monospace,Menlo,Consolas,monospace; }
+  iframe { width:100%; height:460px; border:1px solid var(--line); border-radius:10px; background:#fff; margin-top:10px; }
+  .err { color:var(--bad); margin-top:10px; }
+  a { color:var(--acc); }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>CEO <span>Console</span></h1>
+  <p class="tag">One goal in. A launched product out.</p>
+
+  <div class="panel">
+    <div class="grid3">
+      <div><label>Product name</label><input id="name" placeholder="e.g. PaniPure"></div>
+      <div><label>What it does</label><input id="description" placeholder="e.g. A smart water bottle that reminds you to drink"></div>
+      <div><label>Target customer</label><input id="customer" placeholder="e.g. busy office workers"></div>
+    </div>
+    <div class="row">
+      <button id="launch">Launch product</button>
+      <button class="ghost" id="reset">New run</button>
+      <span class="stats" id="stats"></span>
+    </div>
+    <div class="err hide" id="err"></div>
+  </div>
+
+  <div class="cards" id="cards"></div>
+
+  <div class="panel hide" id="detail" style="margin-top:18px">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <h3 id="dTitle" style="margin:0"></h3>
+      <div class="row" style="margin:0" id="dActions">
+        <input id="note" placeholder="CEO feedback (needed to reject)" style="width:300px">
+        <button class="ghost" id="approve">Approve</button>
+        <button id="reject">Reject with feedback</button>
+      </div>
+    </div>
+    <pre id="dOut"></pre>
+  </div>
+
+  <div class="panel hide" id="landing">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <h3 style="margin:0">Landing page by the Web Developer</h3>
+      <div class="row" style="margin:0"><button id="publish">Publish to GitHub (Render deploys it)</button></div>
+    </div>
+    <div id="pubMsg" class="stats" style="margin-top:8px"></div>
+    <iframe id="frame" sandbox></iframe>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let run = null, selected = null, timer = null;
+const KEY = "ceo-console-run";
+const FIELDS = ["name", "description", "customer"];
+
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(run)); } catch {} }
+try { const s = localStorage.getItem(KEY); if (s) { run = JSON.parse(s); FIELDS.forEach(f => $(f).value = run.product[f] || ""); } } catch {}
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.message || j.error || r.status), { data: j.data });
+  return j.data;
+}
+function showErr(m) { $("err").textContent = m || ""; $("err").classList.toggle("hide", !m); }
+const fmt = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + "m " + String(s % 60).padStart(2, "0") + "s"; };
+
+function render() {
+  const emps = run ? Object.values(run.employees) : [];
+  $("cards").innerHTML = emps.map(e => `
+    <div class="emp ${selected === e.id ? "sel" : ""}" data-id="${e.id}">
+      <h3>${e.name}</h3><div class="role">${e.role}</div>
+      <span class="chip ${e.status}">${e.status}</span>
+      ${e.review !== "pending" ? `<span class="rv">${e.review}</span>` : ""}
+    </div>`).join("");
+  document.querySelectorAll(".emp").forEach(el => el.onclick = () => { selected = el.dataset.id; render(); });
+  if (run) {
+    const done = emps.filter(e => e.status === "done").length;
+    const end = run.finishedAt ? new Date(run.finishedAt) : new Date();
+    $("stats").innerHTML = `<b>${done}/${emps.length}</b> employees done &nbsp;·&nbsp; elapsed <b>${fmt(end - new Date(run.startedAt))}</b>${run.finishedAt ? " (finished)" : ""}`;
+  } else $("stats").textContent = "";
+  const e = emps.find(x => x.id === selected);
+  $("detail").classList.toggle("hide", !e);
+  if (e) {
+    $("dTitle").textContent = e.name + " (" + e.status + ")";
+    $("dOut").textContent = e.output || "Working on it...";
+    $("approve").disabled = e.status !== "done";
+    $("reject").disabled = e.status !== "done";
+  }
+  const web = run && run.employees.web;
+  $("landing").classList.toggle("hide", !(web && web.status === "done"));
+  if (web && web.status === "done" && !$("frame").dataset.run) { $("frame").src = "/api/runs/" + run.id + "/landing"; $("frame").dataset.run = run.id + web.doneAt; }
+  else if (web && $("frame").dataset.run && $("frame").dataset.run !== run.id + web.doneAt) { $("frame").src = "/api/runs/" + run.id + "/landing"; $("frame").dataset.run = run.id + web.doneAt; }
+}
+
+async function poll() {
+  if (!run) return;
+  try { run = await api("/api/runs/" + run.id); saveLocal(); showErr(""); }
+  catch (e) { showErr(e.message); }
+  render();
+}
+function startPolling() { clearInterval(timer); timer = setInterval(poll, 2000); }
+
+$("launch").onclick = async () => {
+  showErr("");
+  const body = Object.fromEntries(FIELDS.map(f => [f, $(f).value]));
+  $("launch").disabled = true; $("frame").removeAttribute("data-run"); $("frame").src = "about:blank"; $("pubMsg").textContent = "";
+  try { run = await api("/api/launch", body); selected = null; saveLocal(); startPolling(); }
+  catch (e) { showErr(e.message); if (e.data) { run = e.data; } }
+  $("launch").disabled = false; render();
+};
+$("reset").onclick = () => { run = null; selected = null; clearInterval(timer); localStorage.removeItem(KEY); $("frame").removeAttribute("data-run"); $("frame").src = "about:blank"; showErr(""); render(); };
+$("approve").onclick = async () => { run = await api("/api/runs/" + run.id + "/review", { employee: selected, action: "approve" }); saveLocal(); render(); };
+$("reject").onclick = async () => {
+  try { run = await api("/api/runs/" + run.id + "/review", { employee: selected, action: "reject", note: $("note").value }); $("note").value = ""; saveLocal(); showErr(""); }
+  catch (e) { showErr(e.message); }
+  render();
+};
+$("publish").onclick = async () => {
+  $("pubMsg").textContent = "Committing to GitHub...";
+  try { const d = await api("/api/runs/" + run.id + "/publish", {}); $("pubMsg").innerHTML = `Committed. Render is deploying: <a target="_blank" href="${d.url}">${d.url}</a> (wait 1-2 min). ${d.note}`; }
+  catch (e) { $("pubMsg").textContent = ""; showErr(e.message); }
+};
+
+if (run) startPolling();
+render();
+setInterval(() => { if (run && !run.finishedAt) render(); }, 1000);
+</script>
+</body>
+</html>

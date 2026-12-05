@@ -1,0 +1,77 @@
+// Generates the two importable n8n workflows. Run: node scripts/make-n8n.js
+import fs from "node:fs";
+
+const fanOut = `const b = $input.first().json.body;
+return b.employees.map(e => ({ json: {
+  runId: b.runId, callbackUrl: b.callbackUrl, secret: b.secret,
+  employeeId: e.id, employeeName: e.name, model: e.model, prompt: e.prompt
+}}));`;
+
+const extractLangflow = `const src = $('Fan out').item.json;
+const r = $json;
+let text = r?.outputs?.[0]?.outputs?.[0]?.results?.message?.text
+  ?? r?.outputs?.[0]?.outputs?.[0]?.outputs?.message?.message
+  ?? r?.outputs?.[0]?.outputs?.[0]?.messages?.[0]?.message;
+let error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';
+if (!text && !error) error = 'Langflow returned no text';
+return [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];`;
+
+const extractGroq = `const src = $('Fan out').item.json;
+const r = $json;
+let text = r?.choices?.[0]?.message?.content;
+let error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';
+if (!text && !error) error = 'Groq returned no text';
+return [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];`;
+
+function build(name, mode) {
+  const llm = mode === "langflow"
+    ? {
+        name: "Langflow employee",
+        url: "PASTE_LANGFLOW_RUN_URL_HERE",
+        body: '={{ JSON.stringify({ input_value: $json.prompt, input_type: "chat", output_type: "chat" }) }}',
+        auth: "httpHeaderAuth"
+      }
+    : {
+        name: "Groq employee",
+        url: "https://api.groq.com/openai/v1/chat/completions",
+        body: '={{ JSON.stringify({ model: $json.model, messages: [{ role: "user", content: $json.prompt }], temperature: 0.6, max_tokens: 1800 }) }}',
+        auth: "httpHeaderAuth"
+      };
+  return {
+    name,
+    nodes: [
+      { parameters: { httpMethod: "POST", path: "ceo-console-launch", responseMode: "onReceived", options: {} },
+        id: "n1", name: "CEO Console webhook", type: "n8n-nodes-base.webhook", typeVersion: 2, position: [0, 0], webhookId: "ceo-console-launch-0001" },
+      { parameters: { jsCode: fanOut }, id: "n2", name: "Fan out", type: "n8n-nodes-base.code", typeVersion: 2, position: [240, 0] },
+      { parameters: {
+          method: "POST", url: llm.url, authentication: "genericCredentialType", genericAuthType: llm.auth,
+          sendBody: true, specifyBody: "json", jsonBody: llm.body,
+          options: { batching: { batch: { batchSize: 2, batchInterval: 3000 } }, timeout: 120000 }
+        },
+        id: "n3", name: llm.name, type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [480, 0],
+        retryOnFail: true, maxTries: 3, waitBetweenTries: 5000, onError: "continueRegularOutput" },
+      { parameters: { jsCode: mode === "langflow" ? extractLangflow : extractGroq }, id: "n4", name: "Extract answer", type: "n8n-nodes-base.code", typeVersion: 2, position: [720, 0] },
+      { parameters: {
+          method: "POST", url: "={{ $json.callbackUrl }}", sendHeaders: true,
+          headerParameters: { parameters: [{ name: "x-secret", value: "={{ $json.secret }}" }] },
+          sendBody: true, specifyBody: "json",
+          jsonBody: '={{ JSON.stringify({ employee: $json.employee, output: $json.output, error: $json.error }) }}',
+          options: {}
+        },
+        id: "n5", name: "Report to CEO Console", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [960, 0],
+        retryOnFail: true, maxTries: 3, waitBetweenTries: 3000 }
+    ],
+    connections: {
+      "CEO Console webhook": { main: [[{ node: "Fan out", type: "main", index: 0 }]] },
+      "Fan out": { main: [[{ node: llm.name, type: "main", index: 0 }]] },
+      [llm.name]: { main: [[{ node: "Extract answer", type: "main", index: 0 }]] },
+      "Extract answer": { main: [[{ node: "Report to CEO Console", type: "main", index: 0 }]] }
+    },
+    settings: { executionOrder: "v1" },
+    active: false
+  };
+}
+
+fs.writeFileSync("n8n/ceo-console-langflow.json", JSON.stringify(build("CEO Console - Chief of Staff (Langflow)", "langflow"), null, 2));
+fs.writeFileSync("n8n/ceo-console-groq-direct.json", JSON.stringify(build("CEO Console - Chief of Staff (Groq direct)", "groq"), null, 2));
+console.log("written");

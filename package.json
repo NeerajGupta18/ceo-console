@@ -1,0 +1,15 @@
+{
+  "name": "ceo-console",
+  "version": "1.0.0",
+  "description": "CEO Console: one goal in, a launched product out. AI employees orchestrated by n8n, powered by Langflow + Groq.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node scripts/mock-n8n-test.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

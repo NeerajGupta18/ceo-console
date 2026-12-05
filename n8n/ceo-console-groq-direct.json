@@ -1,0 +1,160 @@
+{
+  "name": "CEO Console - Chief of Staff (Groq direct)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ceo-console-launch",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "n1",
+      "name": "CEO Console webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "ceo-console-launch-0001"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body;\nreturn b.employees.map(e => ({ json: {\n  runId: b.runId, callbackUrl: b.callbackUrl, secret: b.secret,\n  employeeId: e.id, employeeName: e.name, model: e.model, prompt: e.prompt\n}}));"
+      },
+      "id": "n2",
+      "name": "Fan out",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $json.model, messages: [{ role: \"user\", content: $json.prompt }], temperature: 0.6, max_tokens: 1800 }) }}",
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 2,
+              "batchInterval": 3000
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "n3",
+      "name": "Groq employee",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Fan out').item.json;\nconst r = $json;\nlet text = r?.choices?.[0]?.message?.content;\nlet error = r?.error ? (typeof r.error === 'string' ? r.error : JSON.stringify(r.error).slice(0, 300)) : '';\nif (!text && !error) error = 'Groq returned no text';\nreturn [{ json: { callbackUrl: src.callbackUrl, secret: src.secret, employee: src.employeeId, output: text || '', error } }];"
+      },
+      "id": "n4",
+      "name": "Extract answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.callbackUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-secret",
+              "value": "={{ $json.secret }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ employee: $json.employee, output: $json.output, error: $json.error }) }}",
+        "options": {}
+      },
+      "id": "n5",
+      "name": "Report to CEO Console",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    }
+  ],
+  "connections": {
+    "CEO Console webhook": {
+      "main": [
+        [
+          {
+            "node": "Fan out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fan out": {
+      "main": [
+        [
+          {
+            "node": "Groq employee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq employee": {
+      "main": [
+        [
+          {
+            "node": "Extract answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract answer": {
+      "main": [
+        [
+          {
+            "node": "Report to CEO Console",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
