@@ -33,6 +33,10 @@ export const EMPLOYEES = [
   {
     id: "support", name: "Support Agent", role: "Support", model: SMALL,
     task: "Write 8 FAQs with short answers a new customer would ask, plus a friendly 3-line support reply template. Max 250 words."
+  },
+  {
+    id: "content", name: "Content Creator", role: "Content", model: SMALL,
+    task: "Write an Instagram launch post for this product as exactly four labelled lines and nothing else, one per line, in this order: 'Caption:' (a short engaging caption, 1-2 sentences), 'Hashtags:' (exactly 8 hashtags separated by spaces), 'ALT:' (one sentence of image alt text), 'Image:' (one vivid sentence prompt for an AI image model; the picture must contain no text or logos). No extra lines, no blank lines, no markdown."
   }
 ];
 

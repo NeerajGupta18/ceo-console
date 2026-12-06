@@ -36,6 +36,12 @@
   .err { color:var(--bad); margin-top:10px; }
   a { color:var(--acc); }
   .hide { display:none; }
+  .post { display:grid; grid-template-columns:minmax(0,340px) 1fr; gap:18px; margin-top:12px; }
+  @media (max-width:900px){ .post{grid-template-columns:1fr;} }
+  .post img { width:100%; border-radius:10px; border:1px solid var(--line); display:block; background:#0f1524; aspect-ratio:1/1; object-fit:cover; }
+  .post .cap { white-space:pre-wrap; margin:0 0 8px; }
+  .post .tags { color:var(--work); margin:0 0 8px; word-break:break-word; }
+  .post .alt { color:var(--mute); font-size:13px; margin:0 0 12px; }
 </style>
 </head>
 <body>
@@ -69,6 +75,26 @@
       </div>
     </div>
     <pre id="dOut"></pre>
+  </div>
+
+  <div class="panel hide" id="post">
+    <div class="row" style="margin-top:0;justify-content:space-between">
+      <h3 style="margin:0">Post preview (Instagram)</h3>
+      <div class="row" style="margin:0"><button id="genImage">Generate image</button></div>
+    </div>
+    <div class="post hide" id="postBody">
+      <img id="postImg" alt="">
+      <div>
+        <p class="cap" id="postCap"></p>
+        <p class="tags" id="postTags"></p>
+        <p class="alt" id="postAlt"></p>
+        <div class="row" style="margin-top:0">
+          <button class="ghost" id="copyCap">Copy caption</button>
+          <button id="dlPng">Download PNG</button>
+        </div>
+      </div>
+    </div>
+    <div id="postMsg" class="stats" style="margin-top:8px"></div>
   </div>
 
   <div class="panel hide" id="landing">
@@ -121,10 +147,37 @@ function render() {
     $("approve").disabled = e.status !== "done";
     $("reject").disabled = e.status !== "done";
   }
+  renderPost();
   const web = run && run.employees.web;
   $("landing").classList.toggle("hide", !(web && web.status === "done"));
   if (web && web.status === "done" && !$("frame").dataset.run) { $("frame").src = "/api/runs/" + run.id + "/landing"; $("frame").dataset.run = run.id + web.doneAt; }
   else if (web && $("frame").dataset.run && $("frame").dataset.run !== run.id + web.doneAt) { $("frame").src = "/api/runs/" + run.id + "/landing"; $("frame").dataset.run = run.id + web.doneAt; }
+}
+
+// Content Creator output: four labelled lines
+function parsePost(text) {
+  const get = (label) => (String(text || "").match(new RegExp("^\\s*" + label + ":\\s*(.+)$", "im")) || [])[1]?.trim() || "";
+  return { caption: get("Caption"), hashtags: get("Hashtags"), alt: get("ALT"), image: get("Image") };
+}
+let imgKey = "";
+function renderPost() {
+  const c = run && run.employees.content;
+  const show = c && c.status === "done";
+  $("post").classList.toggle("hide", !show);
+  if (!show) return;
+  const p = parsePost(c.output), im = run.image;
+  const busy = im && im.status === "working";
+  $("genImage").disabled = busy || !p.image;
+  $("genImage").textContent = busy ? "Generating..." : im && im.status === "done" ? "Regenerate image" : "Generate image";
+  const ready = im && im.status === "done";
+  $("postBody").classList.toggle("hide", !ready);
+  $("postMsg").textContent = busy ? "Cloudflare FLUX.1 schnell is drawing the picture..." : !p.image ? "The Content Creator output has no Image: line." : im && im.status === "error" ? "Image failed: " + im.error : "";
+  if (ready) {
+    $("postCap").textContent = p.caption; $("postTags").textContent = p.hashtags; $("postAlt").textContent = "ALT: " + p.alt;
+    $("postImg").alt = p.alt;
+    const k = run.id + im.at;
+    if (imgKey !== k) { imgKey = k; $("postImg").src = "/api/runs/" + run.id + "/image?t=" + encodeURIComponent(im.at); }
+  }
 }
 
 async function poll() {
@@ -143,12 +196,50 @@ $("launch").onclick = async () => {
   catch (e) { showErr(e.message); if (e.data) { run = e.data; } }
   $("launch").disabled = false; render();
 };
-$("reset").onclick = () => { run = null; selected = null; clearInterval(timer); localStorage.removeItem(KEY); $("frame").removeAttribute("data-run"); $("frame").src = "about:blank"; showErr(""); render(); };
+$("reset").onclick = () => { run = null; imgKey = ""; $("postImg").removeAttribute("src"); selected = null; clearInterval(timer); localStorage.removeItem(KEY); $("frame").removeAttribute("data-run"); $("frame").src = "about:blank"; showErr(""); render(); };
 $("approve").onclick = async () => { run = await api("/api/runs/" + run.id + "/review", { employee: selected, action: "approve" }); saveLocal(); render(); };
 $("reject").onclick = async () => {
   try { run = await api("/api/runs/" + run.id + "/review", { employee: selected, action: "reject", note: $("note").value }); $("note").value = ""; saveLocal(); showErr(""); }
   catch (e) { showErr(e.message); }
   render();
+};
+$("genImage").onclick = async () => {
+  showErr(""); $("genImage").disabled = true; $("genImage").textContent = "Generating...";
+  try { run = await api("/api/runs/" + run.id + "/image", {}); saveLocal(); }
+  catch (e) { if (e.data) run = e.data; showErr(e.message); }
+  render();
+};
+$("copyCap").onclick = async () => {
+  const p = parsePost(run.employees.content.output);
+  try { await navigator.clipboard.writeText(p.caption + "\n\n" + p.hashtags); $("copyCap").textContent = "Copied"; }
+  catch { $("copyCap").textContent = "Copy failed"; }
+  setTimeout(() => ($("copyCap").textContent = "Copy caption"), 1500);
+};
+// Download PNG: draw the picture on a canvas and put the product name over it
+$("dlPng").onclick = () => {
+  const img = $("postImg");
+  if (!img.naturalWidth) return;
+  const w = img.naturalWidth, h = img.naturalHeight, cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, w, h);
+  const band = ctx.createLinearGradient(0, h * 0.62, 0, h);
+  band.addColorStop(0, "rgba(0,0,0,0)"); band.addColorStop(1, "rgba(0,0,0,0.75)");
+  ctx.fillStyle = band; ctx.fillRect(0, h * 0.62, w, h * 0.38);
+  const name = run.product.name;
+  let size = Math.round(w * 0.1);
+  const font = (n) => `800 ${n}px system-ui, -apple-system, Segoe UI, Roboto, sans-serif`;
+  ctx.font = font(size);
+  while (ctx.measureText(name).width > w * 0.88 && size > 16) { size -= 2; ctx.font = font(size); }
+  ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+  ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = size * 0.2;
+  ctx.fillText(name, w / 2, h - h * 0.07);
+  cv.toBlob((blob) => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = (name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "post") + ".png";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, "image/png");
 };
 $("publish").onclick = async () => {
   $("pubMsg").textContent = "Committing to GitHub...";

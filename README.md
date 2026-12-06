@@ -17,14 +17,15 @@ Langflow flow (employee brain: Groq model)   [or Groq directly: Plan B]
    | answer
    v
 n8n posts it back  ->  CEO Console card turns green
-   (when 7 are done, the QA Reviewer runs on all of their work)
+   (when all 8 are done, the QA Reviewer runs on all of their work)
+Generate image -> n8n image workflow -> Cloudflare FLUX.1 schnell -> Post preview (copy caption, download PNG)
 Publish -> GitHub commit -> Render auto-deploys /launches/<slug>/
 ```
 
 - `server.js`: the API and in-memory run store
 - `employees.js`: all employee prompts (single source of truth)
 - `public/index.html`: the console UI
-- `n8n/`: two importable workflows (Langflow version, Groq-direct Plan B)
+- `n8n/`: importable workflows (Langflow version, Groq-direct Plan B, and the image workflow)
 - `docs/`: setup steps and the video plan
 
 ## Environment variables (Render)
@@ -32,6 +33,8 @@ Publish -> GitHub commit -> Render auto-deploys /launches/<slug>/
 | Name | Needed for |
 |---|---|
 | `N8N_WEBHOOK_URL` | the production webhook URL of the n8n workflow |
+| `N8N_IMAGE_WEBHOOK_URL` | production URL of the image workflow (Content Creator picture via Cloudflare FLUX.1 schnell) |
+| `CF_ACCOUNT_ID` | Cloudflare account id for the image step (local: `.env.local`, git-ignored) |
 | `GITHUB_TOKEN` | optional: the Publish button (fine-grained token, Contents: read and write, only this repo) |
 
 No LLM key is kept in this app. Keys live in n8n and Langflow credentials.

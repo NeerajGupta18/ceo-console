@@ -13,6 +13,11 @@ n8n cloud is easiest, because Render must reach your webhook.
 5. Switch the workflow to **Active** (top right). A production URL only works while the workflow is active.
 6. Put the Production URL into Render as `N8N_WEBHOOK_URL` and save. Render redeploys.
 
+## Image workflow (Post preview picture)
+1. Import `n8n/ceo-console-image.json`.
+2. Open the **Cloudflare FLUX.1 schnell** node and select the Header Auth credential **CloudFare Workers AI** (Name `Authorization`, Value `Bearer <your Cloudflare API token>`; the token needs Workers AI permission).
+3. Activate it, copy the Production URL into `N8N_IMAGE_WEBHOOK_URL` (see `1_RENDER_ENV.md`). The Cloudflare account id is not in the workflow: the server sends it from `CF_ACCOUNT_ID`.
+
 ## Test before recording
 1. Open the console, type a product, press **Launch product**.
 2. In n8n, open **Executions**. You should see a run. Cards in the console turn green one by one.

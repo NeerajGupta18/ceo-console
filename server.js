@@ -5,12 +5,16 @@ import { fileURLToPath } from "node:url";
 import { EMPLOYEES, QA, ALL, buildPrompt } from "./employees.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Local secrets (git-ignored). On Render there is no file; real env vars are used.
+try { process.loadEnvFile(path.join(__dirname, ".env.local")); } catch {}
 const app = express();
 app.use(express.json({ limit: "2mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
 const N8N_WEBHOOK_URL = process.env.N8N_WEBHOOK_URL || "";
+const N8N_IMAGE_WEBHOOK_URL = process.env.N8N_IMAGE_WEBHOOK_URL || "";
+const CF_ACCOUNT_ID = process.env.CF_ACCOUNT_ID || "";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN || "";
 const GITHUB_REPO = process.env.GITHUB_REPO || "NeerajGupta18/ceo-console";
 
@@ -23,7 +27,9 @@ const publicUrl = (req) =>
 const clean = (s) => String(s ?? "").trim().slice(0, 600);
 
 function view(run) {
-  const { secret, ...rest } = run;
+  const { secret, image, ...rest } = run;
+  // never send the picture bytes in the polled view; the browser fetches them from /api/runs/:id/image
+  if (image) rest.image = { status: image.status, error: image.error || "", at: image.at };
   return rest;
 }
 
@@ -50,7 +56,9 @@ async function sendToN8n(run, baseUrl, employees, promptFor) {
   }
 }
 
-app.get("/health", (_req, res) => res.json({ ok: true, n8n: Boolean(N8N_WEBHOOK_URL), github: Boolean(GITHUB_TOKEN) }));
+app.get("/health", (_req, res) =>
+  res.json({ ok: true, n8n: Boolean(N8N_WEBHOOK_URL), image: Boolean(N8N_IMAGE_WEBHOOK_URL && CF_ACCOUNT_ID), github: Boolean(GITHUB_TOKEN) })
+);
 
 app.get("/api/employees", (_req, res) =>
   res.json({ data: ALL.map(({ id, name, role }) => ({ id, name, role })) })
@@ -106,9 +114,9 @@ app.post("/api/callback/:id", async (req, res) => {
   emp.doneAt = new Date().toISOString();
   res.json({ ok: true });
 
-  // when all 7 are finished (done or error), the QA Reviewer starts
-  const firstSeven = EMPLOYEES.every((e) => ["done", "error"].includes(run.employees[e.id].status));
-  if (firstSeven && run.employees.qa.status === "waiting") {
+  // when all employees are finished (done or error), the QA Reviewer starts
+  const allWorkers = EMPLOYEES.every((e) => ["done", "error"].includes(run.employees[e.id].status));
+  if (allWorkers && run.employees.qa.status === "waiting") {
     run.employees.qa.status = "working";
     const teamWork = EMPLOYEES.map((e) => `--- ${e.name} ---\n${run.employees[e.id].output.slice(0, 1400)}`).join("\n\n");
     try {
@@ -149,6 +157,7 @@ app.post("/api/runs/:id/review", async (req, res) => {
   const previous = emp.output.slice(0, 2500);
   emp.status = "working";
   run.finishedAt = null;
+  if (employee === "content") delete run.image; // the old picture belongs to the old Image line
   try {
     await sendToN8n(run, publicUrl(req), [def], (e) =>
       buildPrompt(e, run.product, `YOUR EARLIER ANSWER:\n${previous}\n\nTHE CEO REJECTED IT. FEEDBACK: ${note}\nRewrite your full answer fixing this feedback. Same format and word limit.`)
@@ -159,6 +168,49 @@ app.post("/api/runs/:id/review", async (req, res) => {
     return res.status(502).json({ error: "n8n_unreachable", message: err.message, data: view(run) });
   }
   res.json({ data: view(run) });
+});
+
+// 3b. Image step: send the Content Creator's Image line to n8n (Cloudflare FLUX.1 schnell)
+app.post("/api/runs/:id/image", async (req, res) => {
+  const run = runs.get(req.params.id);
+  if (!run) return res.status(404).json({ error: "not_found" });
+  if (run.employees.content.status !== "done") return res.status(400).json({ error: "not_ready", message: "Content Creator is not done yet" });
+  if (!N8N_IMAGE_WEBHOOK_URL || !CF_ACCOUNT_ID) {
+    return res.status(400).json({ error: "image_not_configured", message: "N8N_IMAGE_WEBHOOK_URL and CF_ACCOUNT_ID must be set on the server" });
+  }
+  const prompt = (run.employees.content.output.match(/^\s*Image:\s*(.+)$/im)?.[1] || "").trim().slice(0, 600);
+  if (!prompt) return res.status(400).json({ error: "no_image_line", message: "The Content Creator output has no Image: line" });
+  if (run.image?.status === "working") return res.status(409).json({ error: "busy", message: "An image is already being generated" });
+
+  run.image = { status: "working", error: "", at: new Date().toISOString() };
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 60000);
+  try {
+    const r = await fetch(N8N_IMAGE_WEBHOOK_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ runId: run.id, accountId: CF_ACCOUNT_ID, prompt }),
+      signal: ctrl.signal
+    });
+    if (!r.ok) throw new Error(`n8n answered ${r.status}`);
+    const j = await r.json().catch(() => ({}));
+    if (j.error || !j.image) throw new Error(j.error || "n8n returned no image");
+    run.image = { status: "done", error: "", at: new Date().toISOString(), mime: j.mime || "image/jpeg", data: Buffer.from(j.image, "base64") };
+  } catch (err) {
+    run.image = { status: "error", error: err.name === "AbortError" ? "Image generation timed out" : err.message, at: new Date().toISOString() };
+    return res.status(502).json({ error: "image_failed", message: run.image.error, data: view(run) });
+  } finally {
+    clearTimeout(t);
+  }
+  res.json({ data: view(run) });
+});
+
+app.get("/api/runs/:id/image", (req, res) => {
+  const img = runs.get(req.params.id)?.image;
+  if (!img || img.status !== "done") return res.status(404).send("No image yet");
+  res.set("content-type", img.mime);
+  res.set("cache-control", "no-store");
+  res.send(img.data);
 });
 
 // landing page produced by the Web Developer (served in an iframe)

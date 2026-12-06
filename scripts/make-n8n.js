@@ -77,4 +77,41 @@ function build(name, mode) {
 
 fs.writeFileSync("n8n/ceo-console-langflow.json", JSON.stringify(build("CEO Console - Chief of Staff (Langflow)", "langflow"), null, 2));
 fs.writeFileSync("n8n/ceo-console-groq-direct.json", JSON.stringify(build("CEO Console - Chief of Staff (Groq direct)", "groq"), null, 2));
+
+// Image workflow: Cloudflare Workers AI FLUX.1 schnell. The account id comes in the request
+// (from the server's CF_ACCOUNT_ID); the API token is the n8n Header Auth credential. Nothing secret is written here.
+const pickImage = `const r = $json;
+const img = r?.result?.image;
+if (img) return { json: { image: img, mime: "image/jpeg" } };
+const msg = r?.errors?.[0]?.message || (typeof r?.error === "string" ? r.error : r?.error?.message) || "Cloudflare returned no image";
+return { json: { error: String(msg).slice(0, 300) } };`;
+
+const imageFlow = {
+  name: "CEO Console - Image (Cloudflare FLUX.1 schnell)",
+  nodes: [
+    { parameters: { httpMethod: "POST", path: "ceo-console-image", responseMode: "responseNode", options: {} },
+      id: "i1", name: "Image webhook", type: "n8n-nodes-base.webhook", typeVersion: 2, position: [0, 0], webhookId: "ceo-console-image-0001" },
+    { parameters: {
+        method: "POST",
+        url: "=https://api.cloudflare.com/client/v4/accounts/{{ $json.body.accountId }}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+        authentication: "genericCredentialType", genericAuthType: "httpHeaderAuth",
+        sendBody: true, specifyBody: "json",
+        jsonBody: '={{ JSON.stringify({ prompt: $json.body.prompt, steps: 4 }) }}',
+        options: { timeout: 60000 }
+      },
+      id: "i2", name: "Cloudflare FLUX.1 schnell", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [240, 0],
+      credentials: { httpHeaderAuth: { id: "", name: "CloudFare Workers AI" } },
+      retryOnFail: true, maxTries: 2, waitBetweenTries: 3000, onError: "continueRegularOutput" },
+    { parameters: { jsCode: pickImage }, id: "i3", name: "Pick image", type: "n8n-nodes-base.code", typeVersion: 2, position: [480, 0] },
+    { parameters: { respondWith: "firstIncomingItem", options: {} }, id: "i4", name: "Respond to Console", type: "n8n-nodes-base.respondToWebhook", typeVersion: 1.1, position: [720, 0] }
+  ],
+  connections: {
+    "Image webhook": { main: [[{ node: "Cloudflare FLUX.1 schnell", type: "main", index: 0 }]] },
+    "Cloudflare FLUX.1 schnell": { main: [[{ node: "Pick image", type: "main", index: 0 }]] },
+    "Pick image": { main: [[{ node: "Respond to Console", type: "main", index: 0 }]] }
+  },
+  settings: { executionOrder: "v1" },
+  active: false
+};
+fs.writeFileSync("n8n/ceo-console-image.json", JSON.stringify(imageFlow, null, 2));
 console.log("written");
