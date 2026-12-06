@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PaniPure – Smart Water Bottle for Busy Professionals</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            --primary:#0d6efd;
+            --dark:#212529;
+            --light:#f8f9fa;
+            --gray:#6c757d;
+            --radius:8px;
+            --font-sans:system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        body{
+            margin:0;
+            font-family:var(--font-sans);
+            color:#212529;
+            background-color:#fff;
+            line-height:1.6;
+        }
+        a{color:var(--primary);text-decoration:none;}
+        header{
+            background:linear-gradient(135deg, #0d6efd, #5a9cff);
+            color:#fff;
+            padding:4rem 1rem;
+            text-align:center;
+        }
+        header h1{
+            margin:0 0 .5rem;
+            font-size:2.5rem;
+        }
+        header p{
+            margin:0 0 1.5rem;
+            font-size:1.2rem;
+        }
+        .btn{
+            display:inline-block;
+            padding:.75rem 1.5rem;
+            background-color:#fff;
+            color:var(--primary);
+            border-radius:var(--radius);
+            font-weight:600;
+            transition:background-color .2s;
+        }
+        .btn:hover{
+            background-color:#e2e6ea;
+        }
+        .section{
+            padding:3rem 1rem;
+            max-width:1100px;
+            margin:auto;
+        }
+        .benefits, .steps{
+            display:flex;
+            flex-wrap:wrap;
+            gap:2rem;
+            justify-content:center;
+        }
+        .card{
+            flex:1 1 260px;
+            background:#fff;
+            border:1px solid #e2e2e2;
+            border-radius:var(--radius);
+            padding:1.5rem;
+            text-align:center;
+            box-shadow:0 2px 6px rgba(0,0,0,.05);
+        }
+        .card h3{
+            margin-top:0;
+            color:var(--primary);
+        }
+        .pricing{
+            background:#f8f9fa;
+            text-align:center;
+            padding:2rem;
+            border-radius:var(--radius);
+        }
+        .pricing h2{
+            margin:0 0 .5rem;
+        }
+        .pricing .price{
+            font-size:2rem;
+            font-weight:600;
+            margin:0 0 1rem;
+        }
+        .signup{
+            background:#e9f5ff;
+            padding:2rem;
+            border-radius:var(--radius);
+            text-align:center;
+        }
+        .signup input[type="email"]{
+            padding:.75rem;
+            width:260px;
+            max-width:80%;
+            border:1px solid #ced4da;
+            border-radius:var(--radius);
+            margin-right:.5rem;
+        }
+        .signup button{
+            padding:.75rem 1.2rem;
+            background:var(--primary);
+            color:#fff;
+            border:none;
+            border-radius:var(--radius);
+            cursor:pointer;
+        }
+        footer{
+            background:#212529;
+            color:#adb5bd;
+            text-align:center;
+            padding:1.5rem 1rem;
+            font-size:.9rem;
+        }
+        @media (max-width:600px){
+            header h1{font-size:2rem;}
+            .benefits, .steps{flex-direction:column; align-items:center;}
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Stay Hydrated, Stay Productive</h1>
+    <p>PaniPure – the smart water bottle that reminds busy professionals to drink.</p>
+    <a href="#" class="btn">Pre‑order Now</a>
+</header>
+
+<section class="section">
+    <h2 style="text-align:center; margin-bottom:2rem;">Why PaniPure?</h2>
+    <div class="benefits">
+        <div class="card">
+            <h3>Smart Hydration Reminders</h3>
+            <p>Gentle LED and vibration alerts nudge you to drink at optimal intervals.</p>
+        </div>
+        <div class="card">
+            <h3>Temperature‑Controlled</h3>
+            <p>Built‑in insulation keeps drinks cold for 12 hours or hot for 8 hours.</p>
+        </div>
+        <div class="card">
+            <h3>Leak‑Proof Design</h3>
+            <p>Secure screw‑top and silicone seal prevent spills in your bag or briefcase.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <h2 style="text-align:center; margin-bottom:2rem;">How It Works</h2>
+    <div class="steps">
+        <div class="card">
+            <h3>1. Pair & Set</h3>
+            <p>Connect PaniPure to the free app via Bluetooth and set your daily water goal.</p>
+        </div>
+        <div class="card">
+            <h3>2. Get Reminders</h3>
+            <p>The bottle tracks intake and sends subtle reminders when it’s time to sip.</p>
+        </div>
+        <div class="card">
+            <h3>3. Review Progress</h3>
+            <p>View real‑time hydration stats on your phone and stay on track all day.</p>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="pricing">
+        <h2>Pricing (estimate)</h2>
+        <p class="price">$39.99</p>
+        <p>Includes bottle, charging cable, and 12‑month app access.</p>
+        <a href="#" class="btn">Reserve Yours</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="signup">
+        <h2>Get Early Access</h2>
+        <p>Enter your email to receive launch updates and exclusive offers.</p>
+        <form action="#" method="post">
+            <input type="email" placeholder="you@example.com" required>
+            <button type="submit">Sign Up</button>
+        </form>
+    </div>
+</section>
+
+<footer>
+    © 2026 PaniPure Inc. | <a href="#">Privacy Policy</a> | <a href="#">Terms of Service</a><br>
+    Follow us: LinkedIn • Twitter • Instagram
+</footer>
+
+</body>
+</html>
