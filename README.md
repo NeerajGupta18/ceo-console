@@ -1,50 +1,155 @@
-# CEO Console
+<h1 align="center">🧑‍💼 CEO Console — AI Employees</h1>
+<p align="center"><em>One goal in, a launched product out: a team of AI employees does the launch work in parallel while the CEO reviews, approves and publishes.</em></p>
 
-**One goal in. A launched product out.**
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-20%2B-339933?style=for-the-badge&logo=node.js&logoColor=white" />
+  <img src="https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white" />
+  <img src="https://img.shields.io/badge/n8n-workflows-EA4B71?style=for-the-badge&logo=n8n&logoColor=white" />
+  <img src="https://img.shields.io/badge/Langflow-agent%20brain-7C3AED?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Groq-gpt--oss%2020B%20%7C%20120B-F55036?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Cloudflare-FLUX.1%20schnell-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" />
+  <img src="https://img.shields.io/badge/Tests-mock%20n8n%20flow-2ea44f?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Deploy-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" />
+  <img src="https://img.shields.io/badge/STATUS-2%20launches%20shipped-2ea44f?style=for-the-badge" />
+</p>
 
-A web console where the CEO types a product idea and a team of AI employees (a research agent, product manager, brand designer, web developer, marketer, sales agent, support agent, and a QA reviewer) does the launch work in parallel. The CEO reviews each result, approves or rejects with feedback, and can publish the landing page to GitHub, where Render deploys it.
+---
 
-## How it fits together
+## 📌 Overview
+
+**CEO Console** is a web console where the CEO types a product idea and a team of **eight AI employees** does the
+launch work at the same time: market research, product requirements, brand, a landing page, marketing, sales, support
+and a social post with a picture. When all of them are done, a **QA Reviewer** checks the whole set of work.
+
+The CEO sees one card per employee turn green as answers come back, then **approves or rejects each result with
+feedback** (a rejected employee redoes the work with that feedback). Once the landing page is right, **Publish**
+commits it to this repository under `public/launches/<slug>/`, and Render deploys it.
+
+No LLM key lives in this app. The employees' "brains" run in Langflow (or straight on Groq as a Plan B), and n8n is
+the Chief of Staff that hands out the jobs and posts the answers back.
+
+---
+
+## ✅ What's built
+
+| Area | What it does |
+|------|--------------|
+| 🧑‍💼 **CEO Console** | One screen to type a goal, watch each employee's card, read results, approve or reject with feedback, generate the post image and publish |
+| 👥 **AI employees** *(`employees.js`)* | Market Researcher · Product Manager · Web Developer *(gpt-oss-120b)* · Brand Designer · Marketer · Sales Agent · Support Agent · Content Creator *(gpt-oss-20b)* |
+| 🔍 **QA Reviewer** | Runs last, on everyone's work *(gpt-oss-120b)* |
+| 🔀 **n8n Chief of Staff** | Fans out one job per employee, two at a time, calls Langflow, extracts each answer and posts it back to `/api/callback/:id` with a per-run secret |
+| 🧠 **Langflow / Groq** | Employee brain on Groq's gpt-oss models, with enough token budget for reasoning models; a Groq-direct workflow is included as Plan B |
+| 🖼️ **Content Creator image** | A separate n8n workflow calls Cloudflare **FLUX.1 schnell** for the post picture, shown in a Post preview with *copy caption* and *download PNG* |
+| 🚀 **Publish** | Commits the approved landing page to GitHub (`public/launches/<slug>/index.html`); Render auto-deploys it |
+| 🧪 **Tests** | `npm test` runs the full launch flow against a fake n8n (`scripts/mock-n8n-test.js`) |
+
+### 🛍️ Launched with it
+
+| Launch | What it is | Files |
+|--------|------------|-------|
+| **AgentCamp** | A cohort course on building real AI agents | [`public/launches/agentcamp/`](public/launches/agentcamp/) · landing page + launch report |
+| **PaniPure** | A hydration product for busy office workers | [`public/launches/panipure/`](public/launches/panipure/) · landing page + launch report |
+
+Each launch report collects every employee's output in one Markdown file.
+
+---
+
+## 🏗️ How it fits together
 
 ```
 CEO Console (Express on Render)
-   | POST launch
+   | POST /api/launch
    v
-n8n workflow (Chief of Staff): fans out one job per employee, 2 at a time
+n8n workflow (Chief of Staff): one job per employee, 2 at a time
    | each job
    v
-Langflow flow (employee brain: Groq model)   [or Groq directly: Plan B]
+Langflow flow (employee brain: Groq gpt-oss model)   [or Groq directly: Plan B]
    | answer
    v
-n8n posts it back  ->  CEO Console card turns green
-   (when all 8 are done, the QA Reviewer runs on all of their work)
-Generate image -> n8n image workflow -> Cloudflare FLUX.1 schnell -> Post preview (copy caption, download PNG)
-Publish -> GitHub commit -> Render auto-deploys /launches/<slug>/
+n8n posts it back  ->  the employee's card turns green
+   (when all are done, the QA Reviewer runs on all of their work)
+
+Generate image -> n8n image workflow -> Cloudflare FLUX.1 schnell -> Post preview
+Publish        -> GitHub commit      -> Render auto-deploys /launches/<slug>/
 ```
 
-- `server.js`: the API and in-memory run store
-- `employees.js`: all employee prompts (single source of truth)
-- `public/index.html`: the console UI
-- `n8n/`: importable workflows (Langflow version, Groq-direct Plan B, and the image workflow)
-- `docs/`: setup steps and the video plan
+### 📁 Project structure
 
-## Environment variables (Render)
+```
+ceo-console/
+├── server.js          # API + in-memory run store
+├── employees.js       # every employee prompt and model (single source of truth)
+├── public/
+│   ├── index.html     # the console UI
+│   └── launches/      # published landing pages and launch reports
+├── n8n/               # importable workflows: Langflow, Groq-direct (Plan B), image
+├── scripts/
+│   ├── make-n8n.js        # builds the n8n workflow JSON
+│   └── mock-n8n-test.js   # end-to-end test against a fake n8n
+└── docs/              # step-by-step setup guides and the video plan
+```
+
+### 🔌 API
+
+| Method | Route | Purpose |
+|--------|-------|---------|
+| `GET` | `/health` | Shows whether n8n, the image step and GitHub publishing are configured |
+| `GET` | `/api/employees` | The employee list |
+| `POST` | `/api/launch` | Start a run from the CEO's goal |
+| `POST` | `/api/callback/:id` | n8n posts an employee's answer back |
+| `GET` | `/api/runs/:id` | Poll a run |
+| `POST` | `/api/runs/:id/review` | Approve or reject an employee's work with feedback |
+| `POST` / `GET` | `/api/runs/:id/image` | Generate / fetch the Content Creator's picture |
+| `GET` | `/api/runs/:id/landing` | Preview the landing page |
+| `POST` | `/api/runs/:id/publish` | Commit the landing page to GitHub |
+
+---
+
+## 1. Quick start
+
+Requirements: **Node.js 20+**.
+
+```bash
+npm install
+npm test                                        # full flow against a fake n8n
+N8N_WEBHOOK_URL=<your n8n webhook> npm start    # console on http://localhost:3000
+```
+
+Local secrets can go in `.env.local` (git-ignored); on Render the real environment variables are used.
+
+## 2. Environment variables
 
 | Name | Needed for |
-|---|---|
-| `N8N_WEBHOOK_URL` | the production webhook URL of the n8n workflow |
-| `N8N_IMAGE_WEBHOOK_URL` | production URL of the image workflow (Content Creator picture via Cloudflare FLUX.1 schnell) |
-| `CF_ACCOUNT_ID` | Cloudflare account id for the image step (local: `.env.local`, git-ignored) |
-| `GITHUB_TOKEN` | optional: the Publish button (fine-grained token, Contents: read and write, only this repo) |
+|------|------------|
+| `N8N_WEBHOOK_URL` | Production webhook URL of the n8n launch workflow |
+| `N8N_IMAGE_WEBHOOK_URL` | Production URL of the image workflow (Content Creator picture) |
+| `CF_ACCOUNT_ID` | Cloudflare account id for the image step |
+| `GITHUB_TOKEN` | Optional: the Publish button (fine-grained token, Contents read and write, this repo only) |
+| `GITHUB_REPO` | Optional: repository to publish to (defaults to `NeerajGupta18/ceo-console`) |
 
 No LLM key is kept in this app. Keys live in n8n and Langflow credentials.
 
-## Run and test locally
+## 3. Setup guides
 
-```
-npm install
-npm test        # full flow against a fake n8n
-N8N_WEBHOOK_URL=... npm start
-```
+| Step | Guide |
+|------|-------|
+| 1 | [Render environment variables](docs/1_RENDER_ENV.md) |
+| 2 | [Langflow setup](docs/2_LANGFLOW_SETUP.md) |
+| 3 | [n8n setup](docs/3_N8N_SETUP.md) |
+| 4 | [Video plan](docs/4_VIDEO_PLAN.md) |
 
-Notes: runs are kept in memory, so a Render restart or redeploy clears them (the browser keeps its own copy of the last run). Free Render instances sleep when idle.
+---
+
+## 📍 Project status
+
+- ✅ Console with eight AI employees plus a QA Reviewer, approve / reject with feedback
+- ✅ n8n launch workflow (Langflow and Groq-direct) and image workflow
+- ✅ Publish to GitHub with Render auto-deploy
+- ✅ Two launches shipped: AgentCamp and PaniPure
+
+**Notes:** runs are kept in memory, so a Render restart or redeploy clears them (the browser keeps its own copy of
+the last run). Free Render instances sleep when idle.
+
+---
+
+<p align="center">Built with ☕ and 🧠 by <a href="https://github.com/NeerajGupta18">Neeraj Sudesh Gupta</a></p>
