@@ -243,8 +243,18 @@ $("dlPng").onclick = () => {
 };
 $("publish").onclick = async () => {
   $("pubMsg").textContent = "Committing to GitHub...";
-  try { const d = await api("/api/runs/" + run.id + "/publish", {}); $("pubMsg").innerHTML = `Committed. Render is deploying: <a target="_blank" href="${d.url}">${d.url}</a> (wait 1-2 min). ${d.note}`; }
-  catch (e) { $("pubMsg").textContent = ""; showErr(e.message); }
+  showErr("");
+  try {
+    let d;
+    try { d = await api("/api/runs/" + run.id + "/publish", {}); }
+    catch (e) {
+      if (!/owner key/i.test(e.message)) throw e;
+      const key = prompt("Publishing is limited to the owner. Owner key:");
+      if (!key) throw e;
+      d = await api("/api/runs/" + run.id + "/publish", { key });
+    }
+    $("pubMsg").innerHTML = `Committed. Render is deploying: <a target="_blank" href="${d.url}">${d.url}</a> (wait 1-2 min). ${d.note}`;
+  } catch (e) { $("pubMsg").textContent = ""; showErr(e.message); }
 };
 
 if (run) startPolling();

@@ -2,6 +2,20 @@
 
 **One goal in. A launched product out.**
 
+## Two ways to run the AI team
+
+| Engine | When it's used | How it works |
+|---|---|---|
+| **n8n + Langflow** | `N8N_WEBHOOK_URL` is set (local setup) | The server sends the employees to an n8n workflow, which runs them through a Langflow agent on Groq and posts each answer back. |
+| **Built-in** | `N8N_WEBHOOK_URL` is empty and `GROQ_API_KEY` is set (live site) | The server runs the same prompts itself: two employees at a time, retries on rate limits, QA Reviewer last. The image step calls Cloudflare Workers AI directly. |
+
+Both engines use the same prompts (`employees.js`) and the same results flow, so the live site works without a laptop running n8n or Langflow.
+
+**Public demo safeguards:** each visitor can start 3 launches, 10 revisions and 5 images per hour; at most 4 launches run at once; n8n callbacks need the run's secret; and **Publish to GitHub** needs the owner key (`PUBLISH_KEY`), so visitors can't commit to the repo.
+
+**Tests:** `npm test` runs both engines end to end with fake n8n, Groq and Cloudflare servers.
+
+
 A web console where the CEO types a product idea and a team of AI employees (a research agent, product manager, brand designer, web developer, marketer, sales agent, support agent, and a QA reviewer) does the launch work in parallel. The CEO reviews each result, approves or rejects with feedback, and can publish the landing page to GitHub, where Render deploys it.
 
 ## How it fits together
