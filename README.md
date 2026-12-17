@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Langflow-agent%20brain-7C3AED?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Groq-gpt--oss%2020B%20%7C%20120B-F55036?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Cloudflare-FLUX.1%20schnell-F38020?style=for-the-badge&logo=cloudflare&logoColor=white" />
-  <img src="https://img.shields.io/badge/Tests-mock%20n8n%20flow-2ea44f?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Tests-n8n%20%2B%20built--in%20engines-2ea44f?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Deploy-Render-46E3B7?style=for-the-badge&logo=render&logoColor=black" />
   <img src="https://img.shields.io/badge/STATUS-2%20launches%20shipped-2ea44f?style=for-the-badge" />
 </p>
@@ -25,8 +25,24 @@ The CEO sees one card per employee turn green as answers come back, then **appro
 feedback** (a rejected employee redoes the work with that feedback). Once the landing page is right, **Publish**
 commits it to this repository under `public/launches/<slug>/`, and Render deploys it.
 
-No LLM key lives in this app. The employees' "brains" run in Langflow (or straight on Groq as a Plan B), and n8n is
-the Chief of Staff that hands out the jobs and posts the answers back.
+Locally, the employees' "brains" run in Langflow (or straight on Groq as a Plan B), and n8n is the Chief of Staff that
+hands out the jobs and posts the answers back. The live site uses a **built-in engine** instead, so it doesn't need a
+laptop running n8n or Langflow.
+
+---
+
+## ⚙️ Two ways to run the AI team
+
+| Engine | When it's used | How it works |
+|---|---|---|
+| **n8n + Langflow** | `N8N_WEBHOOK_URL` is set (local setup) | The server sends the employees to an n8n workflow, which runs them through a Langflow agent on Groq and posts each answer back. |
+| **Built-in** | `N8N_WEBHOOK_URL` is empty and `GROQ_API_KEY` is set (live site) | The server runs the same prompts itself: two employees at a time, retries on rate limits, QA Reviewer last. The image step calls Cloudflare Workers AI directly. |
+
+Both engines use the same prompts (`employees.js`) and the same results flow.
+
+**Public demo safeguards:** each visitor can start 3 launches, 10 revisions and 5 images per hour; at most 4 launches run at once; n8n callbacks need the run's secret; and **Publish to GitHub** needs the owner key (`PUBLISH_KEY`), so visitors can't commit to the repo.
+
+**Tests:** `npm test` runs both engines end to end with fake n8n, Groq and Cloudflare servers.
 
 ---
 
@@ -41,7 +57,7 @@ the Chief of Staff that hands out the jobs and posts the answers back.
 | 🧠 **Langflow / Groq** | Employee brain on Groq's gpt-oss models, with enough token budget for reasoning models; a Groq-direct workflow is included as Plan B |
 | 🖼️ **Content Creator image** | A separate n8n workflow calls Cloudflare **FLUX.1 schnell** for the post picture, shown in a Post preview with *copy caption* and *download PNG* |
 | 🚀 **Publish** | Commits the approved landing page to GitHub (`public/launches/<slug>/index.html`); Render auto-deploys it |
-| 🧪 **Tests** | `npm test` runs the full launch flow against a fake n8n (`scripts/mock-n8n-test.js`) |
+| 🧪 **Tests** | `npm test` runs the full launch flow against a fake n8n (`scripts/mock-n8n-test.js`) and the built-in engine against fake Groq and Cloudflare (`scripts/builtin-test.js`) |
 
 ### 🛍️ Launched with it
 

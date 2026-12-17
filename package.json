@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node scripts/mock-n8n-test.js"
+    "test": "node scripts/mock-n8n-test.js && node scripts/builtin-test.js"
   },
   "engines": { "node": ">=20" },
   "dependencies": {
